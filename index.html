@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ПЕРЕХВАТ // 04</title>
+    <style>
+        body {
+            background-color: #080808;
+            color: #a8a8a8;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .box {
+            border: 1px solid #441111;
+            padding: 35px;
+            max-width: 560px;
+            text-align: center;
+            background: #0d0505;
+            box-shadow: 0 0 25px rgba(180, 0, 0, 0.15);
+        }
+        img {
+            max-width: 100%;
+            border: 1px solid #330000;
+            margin-bottom: 20px;
+        }
+        input {
+            background: #000;
+            border: 1px solid #661111;
+            color: #ff4444;
+            padding: 10px;
+            font-size: 18px;
+            letter-spacing: 6px;
+            width: 140px;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+        }
+        button {
+            background: #661111;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-family: inherit;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+        button:hover {
+            background: #991111;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 14px;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- РАСШИФРУЙ СИГНАЛ. ЗАТЕМ ПОСЧИТАЙ, КАКИМИ ПО СЧЁТУ В СВОИХ СТРОКАХ СТОЯТ СЛОВА, НАЧИНАЮЩИЕСЯ С БОЛЬШОЙ БУКВЫ. -->
+
+    <div class="box">
+        <!-- Если картинка лежит в той же папке репозитория под именем signal.png, она появится здесь: -->
+        <img src="signal.png" alt="ПЕРЕХВАЧЕННЫЙ СИГНАЛ">
+
+        <div>
+            <input type="text" id="code" maxlength="4" inputmode="numeric" placeholder="0000">
+            <button onclick="verify()">ОТКРЫТЬ</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        console.log("%c[СИСТЕМА]: Сигнал перехвачен. Подсказка к расшифровке ключа спрятана в коде страницы (Ctrl+U).", "color: #ff4444;");
+
+        // SHA-256 хэш от кода 1316
+        const TARGET_HASH = "b572ebd3a02e4754fca2ce9a36598a20853b3bd645fe725e71f4a08f7bd9b5c7";
+
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function verify() {
+            const input = document.getElementById('code').value.trim();
+            const res = document.getElementById('result');
+
+            if (!/^\d{4}$/.test(input)) {
+                res.style.color = "#888";
+                res.innerText = "ВВЕДИТЕ 4 ЦИФРЫ";
+                return;
+            }
+
+            const hash = await sha256(input);
+
+            if (hash === TARGET_HASH) {
+                res.style.color = "#33ff33";
+                res.innerHTML = "ДОСТУП ПОЛУЧЕН.<br>СЛЕДУЮЩАЯ ЗАПИСЬ: <a href='#' style='color:#33ff33'>/entry_02.html</a>";
+            } else {
+                res.style.color = "#ff3333";
+                res.innerText = "НЕВЕРНЫЙ КОД";
+            }
+        }
+    </script>
+</body>
+</html>
