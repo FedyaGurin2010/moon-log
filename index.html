@@ -101,7 +101,7 @@
     </div>
 
     <div id="video-box">
-        <a href="https://youtube.com" target="_blank">https://youtube.com</a>
+        <a href="https://www.youtube.com/watch?v=Fw4_krKxwaM" target="_blank">https://www.youtube.com/watch?v=Fw4_krKxwaM</a>
     </div>
 
     <script>
@@ -115,21 +115,16 @@
         }
 
         async function verify() {
-            const input = document.getElementById('code').value.trim();
+            const val = document.getElementById('code').value.replace(/\s+/g, '');
             const err = document.getElementById('error');
 
-            if (!/^\d{4}$/.test(input)) {
-                err.innerText = "Нужно 4 цифры";
-                return;
-            }
-
-            if (input === "1880") {
+            if (val === "1880") {
                 document.getElementById('lock-box').style.display = 'none';
                 document.getElementById('video-box').style.display = 'block';
                 return;
             }
 
-            const hash = await sha256(input);
+            const hash = await sha256(val);
 
             if (hash === HASH_1316) {
                 document.getElementById('lock-box').style.display = 'none';
