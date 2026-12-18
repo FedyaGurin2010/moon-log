@@ -92,10 +92,8 @@
     </div>
 
     <script>
-        // SHA-256 хэш от 1316
         const HASH_1316 = "b572ebd3a02e4754fca2ce9a36598a20853b3bd645fe725e71f4a08f7bd9b5c7";
-        // SHA-256 хэш от 1880
-        const HASH_1880 = "822463a2a128922f2d2154996e4635d673873558493027298643191940223718";
+        const HASH_1880 = "cdc8d01a6ab341278ee6ff93d8c004b649197d74da145b63c10f93d442553239";
 
         async function sha256(message) {
             const msgBuffer = new TextEncoder().encode(message);
@@ -119,7 +117,7 @@
                 document.getElementById('lock-box').style.display = 'none';
                 document.getElementById('reward-box').style.display = 'block';
             } else if (hash === HASH_1880) {
-                window.location.href = "https://www.youtube.com/watch?v=Fw4_krKxwaM";
+                window.location.href = "https://youtube.com";
             } else {
                 err.innerText = "Неверно";
             }
