@@ -166,6 +166,20 @@
         #unlocked-screen a:hover {
             color: #cccccc;
         }
+        #combo-display {
+            display: none;
+            font-size: 26px;
+            letter-spacing: 8px;
+            margin-bottom: 24px;
+            color: #ff5555;
+            white-space: nowrap;
+        }
+        #combo-status {
+            margin-top: 18px;
+            font-size: 14px;
+            color: #888888;
+            letter-spacing: 1px;
+        }
     </style>
 </head>
 <body>
@@ -188,7 +202,9 @@
     <button id="next-btn" class="arrow" onclick="changeRoom(1)">&#9654;</button>
 
     <div id="unlocked-screen">
-        <a href="game.html">game.html</a>
+        <div id="combo-display">↓ ↓ ↑ ↑ ← → ← → ↓ ↑</div>
+        <a id="game-link" href="game.html">game.html</a>
+        <div id="combo-status"></div>
     </div>
 
     <script>
@@ -259,6 +275,7 @@
         });
 
         const HASH_371 = "9b15fed64ef16980f625aeed46ab4cd2c498690551d3a2d1e5254d551d7d6ddf";
+        const ALT_414 = atob("NDE0"); // 414
 
         async function sha256(message) {
             const msgBuffer = new TextEncoder().encode(message);
@@ -277,16 +294,29 @@
             }
 
             const hash = await sha256(val);
+            const is371 = hash === HASH_371;
+            const is414 = val === ALT_414;
 
-            if (hash === HASH_371) {
+            if (is371 || is414) {
                 solved = true;
 
                 const clock = document.getElementById('clock-sound');
                 const steps = document.getElementById('steps-sound');
-                clock.pause();
-                clock.currentTime = 0;
-                steps.pause();
-                steps.currentTime = 0;
+                if (clock) { clock.pause(); clock.currentTime = 0; }
+                if (steps) { steps.pause(); steps.currentTime = 0; }
+
+                const combo = document.getElementById('combo-display');
+                const link = document.getElementById('game-link');
+
+                if (is414) {
+                    // Только комбинация, без ссылки на игру
+                    combo.style.display = 'block';
+                    link.style.display = 'none';
+                } else {
+                    // 371 — как было: ссылка на игру
+                    combo.style.display = 'none';
+                    link.style.display = 'inline-block';
+                }
 
                 document.getElementById('unlocked-screen').style.display = 'flex';
             } else {
@@ -294,6 +324,36 @@
                 setTimeout(() => status.innerText = "", 1500);
             }
         }
+
+        // Комбинация: ↓ ↓ ↑ ↑ ← → ← → ↓ ↑
+        const COMBO = ['ArrowDown','ArrowDown','ArrowUp','ArrowUp',
+                       'ArrowLeft','ArrowRight','ArrowLeft','ArrowRight',
+                       'ArrowDown','ArrowUp'];
+        let comboBuf = [];
+        let nightActivated = false;
+
+        document.addEventListener('keydown', (e) => {
+            if (!solved || nightActivated) return;
+
+            if (e.key.startsWith('Arrow')) {
+                comboBuf.push(e.key);
+                if (comboBuf.length > COMBO.length) comboBuf.shift();
+
+                if (comboBuf.length === COMBO.length &&
+                    comboBuf.every((k, i) => k === COMBO[i])) {
+                    nightActivated = true;
+                    try { localStorage.setItem('night1_solved', 'true'); } catch (err) {}
+
+                    const st = document.getElementById('combo-status');
+                    st.innerText = 'NIGHT MODE АКТИВИРОВАН';
+                    st.style.color = '#ff5555';
+
+                    comboBuf = [];
+                }
+            } else {
+                comboBuf = [];
+            }
+        });
     </script>
 </body>
 </html>
