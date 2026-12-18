@@ -4,50 +4,60 @@
     <meta charset="UTF-8">
     <title>GAME // KEY 01</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body, html {
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            color: #ffffff;
+            width: 100%; height: 100%;
+            background: #000000; color: #ffffff;
             font-family: 'Courier New', monospace;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            user-select: none;
+            overflow: hidden; user-select: none;
+            display: flex; align-items: center; justify-content: center;
         }
         #game-container {
             position: relative;
-            width: 800px;
-            height: 500px;
+            width: 800px; height: 500px;
             border: 1px solid #444444;
+            background-color: #050505;
             overflow: hidden;
         }
         canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
+            display: block; width: 100%; height: 100%;
             image-rendering: pixelated;
         }
         #controls-hint {
-            position: absolute;
-            top: 40px;
-            left: 50%;
+            position: absolute; top: 40px; left: 50%;
             transform: translateX(-50%);
             background: rgba(0, 0, 0, 0.65);
             border: 1px solid #ffffff;
             padding: 10px 18px;
-            font-size: 15px;
-            letter-spacing: 1px;
+            font-size: 15px; letter-spacing: 1px;
             color: #ffffff;
             pointer-events: none;
             transition: opacity 0.4s ease;
             z-index: 5;
+        }
+        #picture-screen {
+            display: none;
+            position: absolute; inset: 0;
+            background: rgba(0, 0, 0, 0.96);
+            z-index: 20;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            cursor: pointer;
+        }
+        #picture-screen img {
+            max-width: 92%; max-height: 78%;
+            object-fit: contain;
+            image-rendering: pixelated;
+            border: 1px solid #333333;
+        }
+        #picture-caption {
+            color: #888888;
+            font-size: 13px;
+            margin-top: 14px;
+            letter-spacing: 1px;
+            text-align: center;
         }
     </style>
 </head>
@@ -56,6 +66,11 @@
     <div id="game-container">
         <div id="controls-hint">Двигаться — стрелочки (← → ↑)</div>
         <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <div id="picture-screen">
+            <img id="picture-img" src="" alt="">
+            <p id="picture-caption">нажмите, чтобы закрыть</p>
+        </div>
     </div>
 
     <script>
@@ -63,17 +78,19 @@
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
 
+        // Безопасное чтение localStorage (в песочнице / file:// может бросать SecurityError)
+        function safeGetFlag(key) {
+            try { return localStorage.getItem(key) === 'true'; }
+            catch (e) { return false; }
+        }
+
         // Спрайты
-        const imgBlock = new Image();
-        imgBlock.src = 'block.png';
+        const imgBlock = new Image(); imgBlock.src = 'block.png';
+        const imgPlayer = new Image(); imgPlayer.src = 'player.png';
+        const imgKey = new Image(); imgKey.src = 'key1.png';
+        const imgKey2 = new Image(); imgKey2.src = 'key2.png';
 
-        const imgPlayer = new Image();
-        imgPlayer.src = 'player.png';
-
-        const imgKey = new Image();
-        imgKey.src = 'key1.png';
-
-        // Звук прыжка (ретро-треск через Web Audio API)
+        // Ретро-треск (Web Audio API)
         let audioCtx = null;
         function playJumpSound() {
             try {
@@ -108,63 +125,63 @@
             } catch (e) {}
         }
 
-        // Уровень
+        // Уровень (лестница снизу вверх)
         const TILE = 32;
         const levelWidth = 2200;
-
-        // Лестница снизу вверх: каждая следующая платформа на 1 тайл выше
         const rawPlatforms = [
-            { gx: 1,  gy: 12, w: 5, h: 1 },  // старт, y = 384
-            { gx: 8,  gy: 11, w: 3, h: 1 },  // y = 352
-            { gx: 13, gy: 10, w: 3, h: 1 },  // y = 320
-            { gx: 18, gy: 9,  w: 2, h: 1 },  // y = 288
-            { gx: 23, gy: 8,  w: 3, h: 1 },  // y = 256
-            { gx: 28, gy: 7,  w: 2, h: 1 },  // y = 224
-            { gx: 33, gy: 6,  w: 3, h: 1 },  // y = 192
-            { gx: 38, gy: 5,  w: 2, h: 1 },  // y = 160
-            { gx: 43, gy: 4,  w: 3, h: 1 },  // y = 128
-            { gx: 48, gy: 3,  w: 5, h: 1 }   // финиш, y = 96
+            { gx: 1,  gy: 12, w: 5, h: 1 },
+            { gx: 8,  gy: 11, w: 3, h: 1 },
+            { gx: 13, gy: 10, w: 3, h: 1 },
+            { gx: 18, gy: 9,  w: 2, h: 1 },
+            { gx: 23, gy: 8,  w: 3, h: 1 },
+            { gx: 28, gy: 7,  w: 2, h: 1 },
+            { gx: 33, gy: 6,  w: 3, h: 1 },
+            { gx: 38, gy: 5,  w: 2, h: 1 },
+            { gx: 43, gy: 4,  w: 3, h: 1 },
+            { gx: 48, gy: 3,  w: 5, h: 1 }
         ];
-
         const platforms = rawPlatforms.map(p => ({
-            x: p.gx * TILE,
-            y: p.gy * TILE,
-            w: p.w * TILE,
-            h: p.h * TILE,
-            gx: p.gx,
-            gy: p.gy,
-            gw: p.w,
-            gh: p.h
+            x: p.gx * TILE, y: p.gy * TILE,
+            w: p.w * TILE, h: p.h * TILE,
+            gx: p.gx, gy: p.gy, gw: p.w, gh: p.h
         }));
 
         // Игрок
         const startPos = { x: 2 * TILE, y: 10 * TILE };
         const player = {
-            x: startPos.x,
-            y: startPos.y,
-            w: 28,
-            h: 36,
-            vx: 0,
-            vy: 0,
+            x: startPos.x, y: startPos.y,
+            w: 28, h: 36,
+            vx: 0, vy: 0,
             speed: 3.0,
             accel: 0.55,
             friction: 0.75,
-            jumpForce: -8.0,   // медленнее и мягче
+            jumpForce: -8.0,
             grounded: false
         };
 
-        // Ключ — на самой верхней платформе
+        const gravity = 0.24;
+
+        // Решён ли NIGHT 1: ?night=1 в адресе или localStorage
+        let nightSolved = false;
+        try {
+            const params = new URLSearchParams(location.search);
+            nightSolved = params.get('night') === '1' || safeGetFlag('night1_solved');
+        } catch (e) {
+            nightSolved = false;
+        }
+
+        const nightMode = nightSolved;
+
+        // Ключ: 'key1' (обычный) или 'key2' (ночной)
         const keyObj = {
-            x: 50 * TILE,
-            y: 2 * TILE,
-            w: 28,
-            h: 28,
-            collected: false
+            x: 50 * TILE, y: 2 * TILE,
+            w: 28, h: 28,
+            state: nightSolved ? 'key2' : 'key1'
         };
 
-        const gravity = 0.15;  // было 0.52 — прыжок стал плавучим
         let cameraX = 0;
         let hintHidden = false;
+        let frozen = false;   // после сбора ключа игра замирает
         const keys = {};
 
         function hideHint() {
@@ -181,7 +198,8 @@
             }
             keys[e.code] = true;
 
-            if ((e.code === 'ArrowUp' || e.code === 'Space') && player.grounded) {
+            // Прыжок
+            if ((e.code === 'ArrowUp' || e.code === 'Space') && player.grounded && !frozen) {
                 player.vy = player.jumpForce;
                 player.grounded = false;
                 playJumpSound();
@@ -210,7 +228,23 @@
             );
         }
 
+        // Показ картинки-оверлея
+        function showPicture(src) {
+            const screen = document.getElementById('picture-screen');
+            const img = document.getElementById('picture-img');
+            img.src = src;
+            screen.style.display = 'flex';
+        }
+
+        // Клик по оверлею: картинка исчезает, игра замирает — для новой игры нужна перезагрузка
+        document.getElementById('picture-screen').addEventListener('click', function () {
+            this.style.display = 'none';
+            frozen = true;
+        });
+
         function update() {
+            if (frozen) return;
+
             // Горизонтальное движение с инерцией
             if (keys['ArrowLeft']) {
                 player.vx -= player.accel;
@@ -223,7 +257,7 @@
             player.vx = Math.max(-player.speed, Math.min(player.speed, player.vx));
             player.x += player.vx;
 
-            // Столкновения по X
+            // X-коллизии
             for (const p of platforms) {
                 if (checkCollision(player, p)) {
                     if (player.vx > 0) player.x = p.x - player.w;
@@ -237,7 +271,7 @@
             player.y += player.vy;
             player.grounded = false;
 
-            // Столкновения по Y
+            // Y-коллизии
             for (const p of platforms) {
                 if (checkCollision(player, p)) {
                     if (player.vy > 0) {
@@ -251,15 +285,23 @@
                 }
             }
 
-            // Падение за карту
+            // Падение в пропасть
             if (player.y > canvas.height + 60) {
                 resetPlayer();
             }
 
-            // Подбор ключа — ключ просто исчезает
-            if (!keyObj.collected && checkCollision(player, keyObj)) {
-                keyObj.collected = true;
+            // Сбор key1 → sec1.png
+            if (keyObj.state === 'key1' && checkCollision(player, keyObj)) {
+                keyObj.state = 'gone';
                 playJumpSound();
+                showPicture('sec1.png');
+            }
+
+            // Сбор key2 → sec2.png
+            if (keyObj.state === 'key2' && checkCollision(player, keyObj)) {
+                keyObj.state = 'done';
+                playJumpSound();
+                showPicture('sec2.png');
             }
 
             // Камера
@@ -286,25 +328,28 @@
             ctx.fillRect(player.x + 8, player.y + player.h - 10, player.w - 16, 3);
         }
 
-        function drawKeyFallback(x, y) {
-            ctx.strokeStyle = '#ffd24a';
+        function drawKeyFallback(x, y, red) {
+            const col = red ? '#ff3c3c' : '#ffd24a';
+            ctx.strokeStyle = col;
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(x + 9, y + 11, 7, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.fillStyle = '#ffd24a';
+            ctx.fillStyle = col;
             ctx.fillRect(x + 15, y + 9, 12, 4);
             ctx.fillRect(x + 23, y + 9, 4, 8);
             ctx.fillRect(x + 18, y + 9, 3, 6);
         }
 
         function draw() {
-            // Голубое небо
-            ctx.fillStyle = '#87CEEB';
+            // Небо
+            ctx.fillStyle = nightMode ? '#8B0000' : '#87CEEB';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Облака с параллаксом
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            // Облака
+            ctx.fillStyle = nightMode
+                ? 'rgba(60, 10, 10, 0.85)'
+                : 'rgba(255, 255, 255, 0.85)';
             const clouds = [
                 { x: 100,  y: 60,  w: 90,  h: 24 },
                 { x: 340,  y: 110, w: 130, h: 30 },
@@ -342,25 +387,35 @@
                 }
             }
 
-            // Ключ (пока не собран)
-            if (!keyObj.collected) {
+            // Ключ
+            if (keyObj.state === 'key1' || keyObj.state === 'key2') {
+                const isKey2 = keyObj.state === 'key2';
                 const bob = Math.sin(Date.now() / 320) * 4;
                 const kx = keyObj.x;
                 const ky = keyObj.y + bob;
 
+                const glowRGB = isKey2 ? '255,60,60' : '255,210,74';
                 const glow = ctx.createRadialGradient(
                     kx + keyObj.w / 2, ky + keyObj.h / 2, 2,
                     kx + keyObj.w / 2, ky + keyObj.h / 2, 36
                 );
-                glow.addColorStop(0, 'rgba(255,210,74,0.5)');
-                glow.addColorStop(1, 'rgba(255,210,74,0)');
+                glow.addColorStop(0, `rgba(${glowRGB},0.5)`);
+                glow.addColorStop(1, `rgba(${glowRGB},0)`);
                 ctx.fillStyle = glow;
                 ctx.fillRect(kx - 40, ky - 40, keyObj.w + 80, keyObj.h + 80);
 
-                if (imgKey.complete && imgKey.naturalWidth > 0) {
-                    ctx.drawImage(imgKey, kx, ky, keyObj.w, keyObj.h);
+                if (isKey2) {
+                    if (imgKey2.complete && imgKey2.naturalWidth > 0) {
+                        ctx.drawImage(imgKey2, kx, ky, keyObj.w, keyObj.h);
+                    } else {
+                        drawKeyFallback(kx, ky, true);
+                    }
                 } else {
-                    drawKeyFallback(kx, ky);
+                    if (imgKey.complete && imgKey.naturalWidth > 0) {
+                        ctx.drawImage(imgKey, kx, ky, keyObj.w, keyObj.h);
+                    } else {
+                        drawKeyFallback(kx, ky, false);
+                    }
                 }
             }
 
@@ -382,7 +437,6 @@
             ctx.restore();
         }
 
-        // Игровой цикл
         function loop() {
             update();
             draw();
