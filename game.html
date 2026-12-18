@@ -35,29 +35,21 @@
             transition: opacity 0.4s ease;
             z-index: 5;
         }
+        /* Только картинка, без текста */
         #picture-screen {
             display: none;
             position: absolute; inset: 0;
-            background: rgba(0, 0, 0, 0.96);
+            background: #000000;
             z-index: 20;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 20px;
             cursor: pointer;
         }
         #picture-screen img {
-            max-width: 92%; max-height: 78%;
+            max-width: 96%;
+            max-height: 96%;
             object-fit: contain;
             image-rendering: pixelated;
-            border: 1px solid #333333;
-        }
-        #picture-caption {
-            color: #888888;
-            font-size: 13px;
-            margin-top: 14px;
-            letter-spacing: 1px;
-            text-align: center;
         }
     </style>
 </head>
@@ -69,7 +61,6 @@
 
         <div id="picture-screen">
             <img id="picture-img" src="" alt="">
-            <p id="picture-caption">нажмите, чтобы закрыть</p>
         </div>
     </div>
 
@@ -78,19 +69,16 @@
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
 
-        // Безопасное чтение localStorage (в песочнице / file:// может бросать SecurityError)
         function safeGetFlag(key) {
             try { return localStorage.getItem(key) === 'true'; }
             catch (e) { return false; }
         }
 
-        // Спрайты
         const imgBlock = new Image(); imgBlock.src = 'block.png';
         const imgPlayer = new Image(); imgPlayer.src = 'player.png';
         const imgKey = new Image(); imgKey.src = 'key1.png';
         const imgKey2 = new Image(); imgKey2.src = 'key2.png';
 
-        // Ретро-треск (Web Audio API)
         let audioCtx = null;
         function playJumpSound() {
             try {
@@ -125,7 +113,6 @@
             } catch (e) {}
         }
 
-        // Уровень (лестница снизу вверх)
         const TILE = 32;
         const levelWidth = 2200;
         const rawPlatforms = [
@@ -146,7 +133,6 @@
             gx: p.gx, gy: p.gy, gw: p.w, gh: p.h
         }));
 
-        // Игрок
         const startPos = { x: 2 * TILE, y: 10 * TILE };
         const player = {
             x: startPos.x, y: startPos.y,
@@ -161,7 +147,6 @@
 
         const gravity = 0.24;
 
-        // Решён ли NIGHT 1: ?night=1 в адресе или localStorage
         let nightSolved = false;
         try {
             const params = new URLSearchParams(location.search);
@@ -170,9 +155,9 @@
             nightSolved = false;
         }
 
-        const nightMode = nightSolved;
+        let nightMode = nightSolved;
+        let key1Collected = nightSolved;
 
-        // Ключ: 'key1' (обычный) или 'key2' (ночной)
         const keyObj = {
             x: 50 * TILE, y: 2 * TILE,
             w: 28, h: 28,
@@ -181,8 +166,25 @@
 
         let cameraX = 0;
         let hintHidden = false;
-        let frozen = false;   // после сбора ключа игра замирает
+        let frozen = false;
         const keys = {};
+
+        // Комбинация: ↓ ↓ ↑ ↑ ← → ← → ↓ ↑
+        const COMBO = ['ArrowDown','ArrowDown','ArrowUp','ArrowUp',
+                       'ArrowLeft','ArrowRight','ArrowLeft','ArrowRight',
+                       'ArrowDown','ArrowUp'];
+        let comboBuf = [];
+
+        function activateNight() {
+            if (nightMode && keyObj.state === 'key2') return;
+            nightMode = true;
+            if (keyObj.state === 'key1' || keyObj.state === 'gone') {
+                keyObj.state = 'key2';
+                keyObj.x = 50 * TILE;
+                keyObj.y = 2 * TILE;
+            }
+            playJumpSound();
+        }
 
         function hideHint() {
             if (!hintHidden) {
@@ -203,6 +205,21 @@
                 player.vy = player.jumpForce;
                 player.grounded = false;
                 playJumpSound();
+            }
+
+            // Комбинация (без всяких надписей)
+            if (!frozen) {
+                if (e.code.startsWith('Arrow')) {
+                    comboBuf.push(e.code);
+                    if (comboBuf.length > COMBO.length) comboBuf.shift();
+                    if (comboBuf.length === COMBO.length &&
+                        comboBuf.every((k, i) => k === COMBO[i])) {
+                        comboBuf = [];
+                        activateNight();
+                    }
+                } else {
+                    comboBuf = [];
+                }
             }
         });
 
@@ -228,7 +245,7 @@
             );
         }
 
-        // Показ картинки-оверлея
+        // Показ ТОЛЬКО картинки
         function showPicture(src) {
             const screen = document.getElementById('picture-screen');
             const img = document.getElementById('picture-img');
@@ -236,7 +253,6 @@
             screen.style.display = 'flex';
         }
 
-        // Клик по оверлею: картинка исчезает, игра замирает — для новой игры нужна перезагрузка
         document.getElementById('picture-screen').addEventListener('click', function () {
             this.style.display = 'none';
             frozen = true;
@@ -245,7 +261,6 @@
         function update() {
             if (frozen) return;
 
-            // Горизонтальное движение с инерцией
             if (keys['ArrowLeft']) {
                 player.vx -= player.accel;
             } else if (keys['ArrowRight']) {
@@ -257,7 +272,6 @@
             player.vx = Math.max(-player.speed, Math.min(player.speed, player.vx));
             player.x += player.vx;
 
-            // X-коллизии
             for (const p of platforms) {
                 if (checkCollision(player, p)) {
                     if (player.vx > 0) player.x = p.x - player.w;
@@ -266,12 +280,10 @@
                 }
             }
 
-            // Гравитация
             player.vy += gravity;
             player.y += player.vy;
             player.grounded = false;
 
-            // Y-коллизии
             for (const p of platforms) {
                 if (checkCollision(player, p)) {
                     if (player.vy > 0) {
@@ -285,30 +297,26 @@
                 }
             }
 
-            // Падение в пропасть
             if (player.y > canvas.height + 60) {
                 resetPlayer();
             }
 
-            // Сбор key1 → sec1.png
             if (keyObj.state === 'key1' && checkCollision(player, keyObj)) {
                 keyObj.state = 'gone';
+                key1Collected = true;
                 playJumpSound();
                 showPicture('sec1.png');
             }
 
-            // Сбор key2 → sec2.png
             if (keyObj.state === 'key2' && checkCollision(player, keyObj)) {
                 keyObj.state = 'done';
                 playJumpSound();
                 showPicture('sec2.png');
             }
 
-            // Камера
             cameraX = Math.max(0, Math.min(player.x - canvas.width / 3, levelWidth - canvas.width));
         }
 
-        // ---- Отрисовка ----
         function drawBlockFallback(x, y) {
             ctx.fillStyle = '#2a2a2a';
             ctx.fillRect(x, y, TILE, TILE);
@@ -342,11 +350,9 @@
         }
 
         function draw() {
-            // Небо
             ctx.fillStyle = nightMode ? '#8B0000' : '#87CEEB';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Облака
             ctx.fillStyle = nightMode
                 ? 'rgba(60, 10, 10, 0.85)'
                 : 'rgba(255, 255, 255, 0.85)';
@@ -371,7 +377,6 @@
             ctx.save();
             ctx.translate(-Math.floor(cameraX), 0);
 
-            // Платформы
             const blockReady = imgBlock.complete && imgBlock.naturalWidth > 0;
             for (const p of platforms) {
                 for (let ix = 0; ix < p.gw; ix++) {
@@ -387,7 +392,6 @@
                 }
             }
 
-            // Ключ
             if (keyObj.state === 'key1' || keyObj.state === 'key2') {
                 const isKey2 = keyObj.state === 'key2';
                 const bob = Math.sin(Date.now() / 320) * 4;
@@ -419,7 +423,6 @@
                 }
             }
 
-            // Игрок
             if (imgPlayer.complete && imgPlayer.naturalWidth > 0) {
                 if (player.vx < 0) {
                     ctx.save();
