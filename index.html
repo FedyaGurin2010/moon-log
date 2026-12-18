@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>ПЕРЕХВАТ // 04</title>
+    <title>04</title>
     <style>
         body {
-            background-color: #080808;
-            color: #a8a8a8;
+            background-color: #000000;
+            color: #ffffff;
             font-family: 'Courier New', monospace;
             display: flex;
             flex-direction: column;
@@ -14,78 +14,84 @@
             justify-content: center;
             min-height: 100vh;
             margin: 0;
-        }
-        .box {
-            border: 1px solid #441111;
-            padding: 35px;
-            max-width: 540px;
             text-align: center;
-            background: #0d0505;
-            box-shadow: 0 0 25px rgba(180, 0, 0, 0.15);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        p {
+            margin: 6px 0;
+            font-size: 16px;
         }
         .hint {
-            font-size: 14px;
-            line-height: 1.7;
-            color: #888;
-            margin-bottom: 25px;
+            color: #999999;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+        .controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
         }
         input {
-            background: #000;
-            border: 1px solid #661111;
-            color: #ff4444;
-            padding: 10px;
+            background: #000000;
+            border: 1px solid #ffffff;
+            color: #ffffff;
+            padding: 8px;
             font-size: 18px;
-            letter-spacing: 6px;
-            width: 140px;
+            letter-spacing: 5px;
+            width: 110px;
             font-family: inherit;
             text-align: center;
             outline: none;
         }
         button {
-            background: #661111;
-            color: #fff;
+            background: #ffffff;
+            color: #000000;
             border: none;
-            padding: 10px 20px;
+            padding: 8px 16px;
             font-family: inherit;
+            font-weight: bold;
             cursor: pointer;
-            margin-left: 8px;
         }
         button:hover {
-            background: #991111;
+            background: #cccccc;
         }
-        #result {
-            margin-top: 20px;
-            font-size: 14px;
-            min-height: 20px;
+        #error {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #888888;
+            min-height: 18px;
+        }
+        #reward-box {
+            display: none;
+            margin-top: 10px;
+        }
+        #reward-box img {
+            max-width: 100%;
+            max-height: 80vh;
+            border: 1px solid #333333;
         }
     </style>
 </head>
 <body>
 
-    <!-- КЛЮЧ = ПОРЯДКОВЫЕ НОМЕРА 4 СЛОВ В ИХ СТРОКАХ:
-         1. Начало первой строки
-         2. Та, что плачет дождём
-         3. Начало второй строки
-         4. То, каким стало тельце -->
+    <div id="lock-box">
+        <p>Введите 4 цифры</p>
+        <p class="hint">Места в строках: начало · плачущая · второе начало · испорченное</p>
 
-    <div class="box">
-        <div class="hint">
-            СИГНАЛ ПРИНЯТ.<br>
-            Назови места четырёх слов в их строках:<br>
-            <i>Начало. Та, что плачет. Второе начало. Испорченная плоть.</i>
+        <div class="controls">
+            <input type="text" id="code" maxlength="4" inputmode="numeric" placeholder="0000" onkeydown="if(event.key==='Enter') verify()">
+            <button onclick="verify()">Ввод</button>
         </div>
 
-        <div>
-            <input type="text" id="code" maxlength="4" inputmode="numeric" placeholder="0000">
-            <button onclick="verify()">ОТКРЫТЬ</button>
-        </div>
+        <div id="error"></div>
+    </div>
 
-        <div id="result"></div>
+    <div id="reward-box">
+        <img src="reward.png" alt="">
     </div>
 
     <script>
-        console.log("%c[СИСТЕМА]: Если запутался в загадке — загляни в исходный код страницы (Ctrl+U).", "color: #ff4444;");
-
         // SHA-256 хэш от кода 1316
         const TARGET_HASH = "b572ebd3a02e4754fca2ce9a36598a20853b3bd645fe725e71f4a08f7bd9b5c7";
 
@@ -98,22 +104,20 @@
 
         async function verify() {
             const input = document.getElementById('code').value.trim();
-            const res = document.getElementById('result');
+            const err = document.getElementById('error');
 
             if (!/^\d{4}$/.test(input)) {
-                res.style.color = "#888";
-                res.innerText = "ВВЕДИТЕ 4 ЦИФРЫ";
+                err.innerText = "Нужно 4 цифры";
                 return;
             }
 
             const hash = await sha256(input);
 
             if (hash === TARGET_HASH) {
-                res.style.color = "#33ff33";
-                res.innerHTML = "ДОСТУП ПОЛУЧЕН.<br>СЛЕДУЮЩАЯ ЗАПИСЬ: <a href='#' style='color:#33ff33'>/entry_02.html</a>";
+                document.getElementById('lock-box').style.display = 'none';
+                document.getElementById('reward-box').style.display = 'block';
             } else {
-                res.style.color = "#ff3333";
-                res.innerText = "НЕВЕРНЫЙ КОД";
+                err.innerText = "Неверно";
             }
         }
     </script>
