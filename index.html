@@ -62,7 +62,7 @@
             color: #888888;
             min-height: 18px;
         }
-        #reward-box {
+        #reward-box, #video-box {
             display: none;
             margin-top: 10px;
         }
@@ -70,6 +70,15 @@
             max-width: 100%;
             max-height: 80vh;
             border: 1px solid #333333;
+        }
+        #video-box a {
+            color: #ffffff;
+            font-size: 16px;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+        #video-box a:hover {
+            color: #cccccc;
         }
     </style>
 </head>
@@ -91,9 +100,12 @@
         <img src="reward.png" alt="">
     </div>
 
+    <div id="video-box">
+        <a href="https://youtube.com" target="_blank">https://youtube.com</a>
+    </div>
+
     <script>
         const HASH_1316 = "b572ebd3a02e4754fca2ce9a36598a20853b3bd645fe725e71f4a08f7bd9b5c7";
-        const HASH_1880 = "cdc8d01a6ab341278ee6ff93d8c004b649197d74da145b63c10f93d442553239"; 
 
         async function sha256(message) {
             const msgBuffer = new TextEncoder().encode(message);
@@ -111,13 +123,17 @@
                 return;
             }
 
+            if (input === "1880") {
+                document.getElementById('lock-box').style.display = 'none';
+                document.getElementById('video-box').style.display = 'block';
+                return;
+            }
+
             const hash = await sha256(input);
 
             if (hash === HASH_1316) {
                 document.getElementById('lock-box').style.display = 'none';
                 document.getElementById('reward-box').style.display = 'block';
-            } else if (hash === HASH_1880) {
-                window.location.href = "https://youtube.com";
             } else {
                 err.innerText = "Неверно";
             }
