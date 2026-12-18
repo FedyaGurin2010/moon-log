@@ -112,19 +112,18 @@
         const TILE = 32;
         const levelWidth = 2200;
 
+        // Лестница снизу вверх: каждая следующая платформа на 1 тайл выше
         const rawPlatforms = [
-            { gx: 1, gy: 12, w: 5, h: 1 },
-            { gx: 8, gy: 11, w: 3, h: 1 },
-            { gx: 13, gy: 10, w: 2, h: 1 },
-            { gx: 17, gy: 9, w: 3, h: 1 },
-            { gx: 22, gy: 11, w: 2, h: 1 },
-            { gx: 27, gy: 11, w: 2, h: 1 },
-            { gx: 31, gy: 9, w: 3, h: 1 },
-            { gx: 36, gy: 8, w: 2, h: 1 },
-            { gx: 40, gy: 7, w: 2, h: 1 },
-            { gx: 44, gy: 6, w: 3, h: 1 },
-            { gx: 50, gy: 8, w: 2, h: 1 },
-            { gx: 55, gy: 7, w: 5, h: 1 }
+            { gx: 1,  gy: 12, w: 5, h: 1 },  // старт, y = 384
+            { gx: 8,  gy: 11, w: 3, h: 1 },  // y = 352
+            { gx: 13, gy: 10, w: 3, h: 1 },  // y = 320
+            { gx: 18, gy: 9,  w: 2, h: 1 },  // y = 288
+            { gx: 23, gy: 8,  w: 3, h: 1 },  // y = 256
+            { gx: 28, gy: 7,  w: 2, h: 1 },  // y = 224
+            { gx: 33, gy: 6,  w: 3, h: 1 },  // y = 192
+            { gx: 38, gy: 5,  w: 2, h: 1 },  // y = 160
+            { gx: 43, gy: 4,  w: 3, h: 1 },  // y = 128
+            { gx: 48, gy: 3,  w: 5, h: 1 }   // финиш, y = 96
         ];
 
         const platforms = rawPlatforms.map(p => ({
@@ -138,7 +137,7 @@
             gh: p.h
         }));
 
-        // Игрок — теперь с инерцией разгона/торможения
+        // Игрок
         const startPos = { x: 2 * TILE, y: 10 * TILE };
         const player = {
             x: startPos.x,
@@ -150,20 +149,20 @@
             speed: 3.0,
             accel: 0.55,
             friction: 0.75,
-            jumpForce: -10.5,
+            jumpForce: -8.0,   // медленнее и мягче
             grounded: false
         };
 
-        // Ключ
+        // Ключ — на самой верхней платформе
         const keyObj = {
-            x: 57 * TILE,
-            y: 5.7 * TILE,
+            x: 50 * TILE,
+            y: 2 * TILE,
             w: 28,
             h: 28,
             collected: false
         };
 
-        const gravity = 0.52;
+        const gravity = 0.15;  // было 0.52 — прыжок стал плавучим
         let cameraX = 0;
         let hintHidden = false;
         const keys = {};
@@ -257,7 +256,7 @@
                 resetPlayer();
             }
 
-            // Подбор ключа — ключ просто исчезает, НИЧЕГО не происходит
+            // Подбор ключа — ключ просто исчезает
             if (!keyObj.collected && checkCollision(player, keyObj)) {
                 keyObj.collected = true;
                 playJumpSound();
@@ -304,7 +303,7 @@
             ctx.fillStyle = '#87CEEB';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Облака с лёгким параллаксом
+            // Облака с параллаксом
             ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
             const clouds = [
                 { x: 100,  y: 60,  w: 90,  h: 24 },
