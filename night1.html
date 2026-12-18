@@ -27,7 +27,6 @@
             height: 100vh;
             object-fit: contain;
             z-index: 1;
-            transition: opacity 0.25s ease;
         }
 
         .scanlines {
@@ -198,8 +197,8 @@
         <span id="status"></span>
     </div>
 
-    <button id="prev-btn" class="arrow" onclick="changeRoom(-1)" disabled>&#9664;</button>
-    <button id="next-btn" class="arrow" onclick="changeRoom(1)">&#9654;</button>
+    <button id="prev-btn" class="arrow" onclick="this.blur(); changeRoom(-1)" disabled>&#9664;</button>
+    <button id="next-btn" class="arrow" onclick="this.blur(); changeRoom(1)">&#9654;</button>
 
     <div id="unlocked-screen">
         <div id="combo-display">↓ ↓ ↑ ↑ ← → ← → ↓ ↑</div>
@@ -209,10 +208,34 @@
 
     <script>
         const rooms = ["cam1.png", "cam2.png", "cam3.png"];
+
+        // Предзагрузка всех комнат, чтобы у друга картинка менялась мгновенно
+        rooms.forEach(src => {
+            const im = new Image();
+            im.src = src;
+        });
+
         let current = 0;
         let isAnimating = false;
         let clockStarted = false;
         let solved = false;
+
+        function waitForImage(img) {
+            return new Promise((resolve) => {
+                let finished = false;
+                const done = () => { if (!finished) { finished = true; resolve(); } };
+
+                if (img.complete && img.naturalWidth > 0) {
+                    if (img.decode) img.decode().then(done).catch(done);
+                    else done();
+                    return;
+                }
+
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+                setTimeout(done, 1500);
+            });
+        }
 
         function startClock() {
             if (clockStarted || solved) return;
@@ -238,10 +261,10 @@
             }
         }
 
-        function changeRoom(dir) {
-            if (solved) return;
+        async function changeRoom(dir) {
+            if (solved || isAnimating) return;
             const next = current + dir;
-            if (next < 0 || next >= rooms.length || isAnimating) return;
+            if (next < 0 || next >= rooms.length) return;
 
             isAnimating = true;
             startClock();
@@ -250,22 +273,39 @@
             const bg = document.getElementById('room-bg');
             const fade = document.getElementById('fade-overlay');
 
-            bg.classList.add('glitching');
-            fade.style.opacity = '1';
+            try {
+                // Глитч + плавно затемняем
+                bg.classList.add('glitching');
+                fade.style.opacity = '1';
 
-            setTimeout(() => {
+                // Ждём, пока экран станет полностью чёрным (0.2s transition)
+                await new Promise(r => setTimeout(r, 200));
+
                 current = next;
-                bg.src = rooms[current];
+                const nextSrc = rooms[current];
+
+                // Снимаем glitching ДО смены src, чтобы Chrome не залипал на старом слое
+                bg.classList.remove('glitching');
+                bg.src = nextSrc;
+                void bg.offsetWidth; // принудительный reflow
+
+                // Ждём реальной загрузки/декодирования
+                await waitForImage(bg);
+
+                void bg.offsetWidth;
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
                 document.getElementById('room-label').innerText = `КОМНАТА ${current + 1} / ${rooms.length}`;
                 document.getElementById('prev-btn').disabled = (current === 0);
                 document.getElementById('next-btn').disabled = (current === rooms.length - 1);
-            }, 180);
 
-            setTimeout(() => {
+                // Убираем чёрный оверлей — новая картинка уже точно отрисована
                 fade.style.opacity = '0';
+                await new Promise(r => setTimeout(r, 210));
+            } finally {
                 bg.classList.remove('glitching');
                 isAnimating = false;
-            }, 340);
+            }
         }
 
         document.addEventListener('keydown', (e) => {
@@ -275,9 +315,13 @@
         });
 
         const HASH_371 = "9b15fed64ef16980f625aeed46ab4cd2c498690551d3a2d1e5254d551d7d6ddf";
+        const ALT_371 = atob("Mzcx"); // 371
         const ALT_414 = atob("NDE0"); // 414
 
         async function sha256(message) {
+            if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) {
+                return null; // фолбэк ниже
+            }
             const msgBuffer = new TextEncoder().encode(message);
             const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
             const hashArray = Array.from(new Uint8Array(hashBuffer));
@@ -293,8 +337,13 @@
                 return;
             }
 
-            const hash = await sha256(val);
-            const is371 = hash === HASH_371;
+            let is371 = false;
+            try {
+                const hash = await sha256(val);
+                is371 = (hash === HASH_371) || (hash === null && val === ALT_371);
+            } catch (e) {
+                is371 = (val === ALT_371);
+            }
             const is414 = val === ALT_414;
 
             if (is371 || is414) {
@@ -309,11 +358,9 @@
                 const link = document.getElementById('game-link');
 
                 if (is414) {
-                    // Только комбинация, без ссылки на игру
                     combo.style.display = 'block';
                     link.style.display = 'none';
                 } else {
-                    // 371 — как было: ссылка на игру
                     combo.style.display = 'none';
                     link.style.display = 'inline-block';
                 }
