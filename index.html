@@ -62,13 +62,13 @@
             color: #888888;
             min-height: 18px;
         }
-        #reward-box, #video-box {
+        #reward-box, #video-box, #win-box {
             display: none;
             margin-top: 10px;
         }
-        #reward-box img {
+        #reward-box img, #win-box img {
             max-width: 100%;
-            max-height: 80vh;
+            max-height: 85vh;
             border: 1px solid #333333;
         }
         #video-box a {
@@ -101,7 +101,11 @@
     </div>
 
     <div id="video-box">
-        <a href="https://www.youtube.com/watch?v=Fw4_krKxwaM" target="_blank">https://www.youtube.com/watch?v=Fw4_krKxwaM</a>
+        <a href="https://youtube.com" target="_blank">https://youtube.com</a>
+    </div>
+
+    <div id="win-box">
+        <img src="win1.png" alt="">
     </div>
 
     <script>
@@ -121,6 +125,12 @@
 
             if (!/^\d{4}$/.test(val)) {
                 err.innerText = "Нужно 4 цифры";
+                return;
+            }
+
+            if (val === "9378") {
+                document.getElementById('lock-box').style.display = 'none';
+                document.getElementById('win-box').style.display = 'block';
                 return;
             }
 
