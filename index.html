@@ -18,15 +18,16 @@
         .box {
             border: 1px solid #441111;
             padding: 35px;
-            max-width: 560px;
+            max-width: 540px;
             text-align: center;
             background: #0d0505;
             box-shadow: 0 0 25px rgba(180, 0, 0, 0.15);
         }
-        img {
-            max-width: 100%;
-            border: 1px solid #330000;
-            margin-bottom: 20px;
+        .hint {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #888;
+            margin-bottom: 25px;
         }
         input {
             background: #000;
@@ -61,11 +62,18 @@
 </head>
 <body>
 
-    <!-- РАСШИФРУЙ СИГНАЛ. ЗАТЕМ ПОСЧИТАЙ, КАКИМИ ПО СЧЁТУ В СВОИХ СТРОКАХ СТОЯТ СЛОВА, НАЧИНАЮЩИЕСЯ С БОЛЬШОЙ БУКВЫ. -->
+    <!-- КЛЮЧ = ПОРЯДКОВЫЕ НОМЕРА 4 СЛОВ В ИХ СТРОКАХ:
+         1. Начало первой строки
+         2. Та, что плачет дождём
+         3. Начало второй строки
+         4. То, каким стало тельце -->
 
     <div class="box">
-        <!-- Если картинка лежит в той же папке репозитория под именем signal.png, она появится здесь: -->
-        <img src="signal.png" alt="ПЕРЕХВАЧЕННЫЙ СИГНАЛ">
+        <div class="hint">
+            СИГНАЛ ПРИНЯТ.<br>
+            Назови места четырёх слов в их строках:<br>
+            <i>Начало. Та, что плачет. Второе начало. Испорченная плоть.</i>
+        </div>
 
         <div>
             <input type="text" id="code" maxlength="4" inputmode="numeric" placeholder="0000">
@@ -76,7 +84,7 @@
     </div>
 
     <script>
-        console.log("%c[СИСТЕМА]: Сигнал перехвачен. Подсказка к расшифровке ключа спрятана в коде страницы (Ctrl+U).", "color: #ff4444;");
+        console.log("%c[СИСТЕМА]: Если запутался в загадке — загляни в исходный код страницы (Ctrl+U).", "color: #ff4444;");
 
         // SHA-256 хэш от кода 1316
         const TARGET_HASH = "b572ebd3a02e4754fca2ce9a36598a20853b3bd645fe725e71f4a08f7bd9b5c7";
